@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>VAULT</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Строгий утилитарный dark-дизайн */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #0A0A0A;
+            color: #FFFFFF;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Заголовки */
+        .title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #555555;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .total-balance {
+            font-size: 42px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 35px;
+        }
+
+        /* Виджеты счетов */
+        .accounts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 35px;
+        }
+
+        .account-card {
+            background-color: #111111;
+            border: 1px solid #222222;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .card-title {
+            font-size: 9px;
+            font-weight: 700;
+            color: #666666;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .card-value {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* Переключатель (Селектор счета) */
+        .selector-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: #444444;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .radio-label {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background-color: #141414;
+            border: 1px solid #222222;
+            font-size: 13px;
+            color: #888888;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .radio-group input[type="radio"] {
+            display: none;
+        }
+
+        .radio-group input[type="radio"]:checked + .radio-label {
+            background-color: #FFFFFF;
+            color: #000000;
+            border-color: #FFFFFF;
+            font-weight: 600;
+        }
+
+        /* Поля ввода и Кнопки */
+        .input-group {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        input[type="number"], input[type="text"] {
+            width: 100%;
+            height: 45px;
+            background-color: #141414;
+            border: 1px solid #222222;
+            color: #FFFFFF;
+            font-size: 16px;
+            text-align: center;
+            outline: none;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"] {
+            font-size: 14px;
+            height: 40px;
+        }
+
+        input[type="number"]::placeholder, input[type="text"]::placeholder {
+            color: #444444;
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .btn {
+            width: 100%;
+            height: 45px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-add {
+            background-color: #FFFFFF;
+            color: #000000;
+        }
+        .btn-add:hover { background-color: #CCCCCC; }
+
+        .btn-sub {
+            background-color: #141414;
+            color: #FFFFFF;
+            border: 1px solid #333333;
+            margin-top: 5px;
+        }
+        .btn-sub:hover { background-color: #222222; }
+
+        .btn-transfer {
+            background-color: #111111;
+            color: #888888;
+            border: 1px solid #222222;
+            height: 40px;
+            font-size: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+        }
+        .btn-transfer:hover { 
+            border-color: #555555; 
+            color: #FFFFFF;
+        }
+
+        /* Секция графика */
+        .chart-section {
+            width: 100%;
+            margin-top: 20px;
+            border-top: 1px solid #1A1A1A;
+            padding-top: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 280px;
+            margin-top: 15px;
+        }
+
+        .btn-reset {
+            background-color: #221111;
+            color: #FF5555;
+            height: 35px;
+            font-size: 9px;
+            margin-top: 30px;
+        }
+        .btn-reset:hover { background-color: #331111; }
+
+        /* Статус-бар */
+        .status {
+            margin-top: 20px;
+            font-size: 11px;
+            color: #666666;
+            text-align: center;
+            min-height: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="title">Общий баланс</div>
+        <div class="total-balance" id="totalBalance">0.00 ₽</div>
+
+        <div class="accounts-grid">
+            <div class="account-card">
+                <div class="card-title">Банковская карта</div>
+                <div class="card-value" id="cardBalance">0.00 ₽</div>
+            </div>
+            <div class="account-card">
+                <div class="card-title">Наличные деньги</div>
+                <div class="card-value" id="cashBalance">0.00 ₽</div>
+            </div>
+        </div>
+
+        <div class="selector-title">Управление счетом</div>
+        <div class="radio-group">
+            <input type="radio" id="selectCard" name="targetAccount" value="card" checked>
+            <label for="selectCard" class="radio-label">Карта</label>
+            
+            <input type="radio" id="selectCash" name="targetAccount" value="cash">
+            <label for="selectCash" class="radio-label">Наличные</label>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="inputAdd" placeholder="0.00" step="any">
+            <button class="btn btn-add" onclick="updateBalance('add')">Пополнить счет</button>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="inputSub" placeholder="0.00" step="any">
+            <input type="text" id="inputExpenseName" placeholder="Название траты (например: Бит, Одежда)" maxlength="30">
+            <button class="btn btn-sub" onclick="updateBalance('sub')">Снять / Оплатить</button>
+            <button class="btn btn-transfer" onclick="makeTransfer()">Перевести на другой счет</button>
+        </div>
+
+        <div class="chart-section">
+            <div class="title">График затрат</div>
+            <div class="chart-container">
+                <canvas id="expensesChart"></canvas>
+            </div>
+        </div>
+
+        <button class="btn btn-reset" onclick="resetAll()">Аннулировать все счета</button>
+
+        <div class="status" id="statusMessage"></div>
+    </div>
+
+    <script>
+        let cardBalance = parseFloat(localStorage.getItem('vault_card')) || 0.0;
+        let cashBalance = parseFloat(localStorage.getItem('vault_cash')) || 0.0;
+        
+        // Загружаем массив расходов из локальной памяти
+        let expensesList = JSON.parse(localStorage.getItem('vault_expenses')) || [];
+        let myChart = null;
+
+        function formatCurrency(amount) {
+            return amount.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+        }
+
+        function uiRefresh() {
+            const total = cardBalance + cashBalance;
+            document.getElementById('totalBalance').innerText = formatCurrency(total);
+            document.getElementById('cardBalance').innerText = formatCurrency(cardBalance);
+            document.getElementById('cashBalance').innerText = formatCurrency(cashBalance);
+            updateChart();
+        }
+
+        function showStatus(text, color = '#666666') {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.innerText = text;
+            statusEl.style.color = color;
+        }
+
+        function updateBalance(actionType) {
+            const target = document.querySelector('input[name="targetAccount"]:checked').value;
+            const inputEl = actionType === 'add' ? document.getElementById('inputAdd') : document.getElementById('inputSub');
+            const val = inputEl.value.trim();
+
+            if (!val) {
+                showStatus('Введите сумму операции', '#666666');
+                return;
+            }
+
+            const amount = parseFloat(val);
+            if (isNaN(amount) || amount <= 0) {
+                showStatus('Сумма должна быть больше 0', '#FF3333');
+                return;
+            }
+
+            if (actionType === 'add') {
+                if (target === 'card') cardBalance += amount;
+                else cashBalance += amount;
+                showStatus('Баланс успешно пополнен', '#00FF00');
+            } else {
+                if (target === 'card') {
+                    if (cardBalance >= amount) cardBalance -= amount;
+                    else { showStatus('Недостаточно средств на карте', '#FF3333'); return; }
+                } else {
+                    if (cashBalance >= amount) cashBalance -= amount;
+                    else { showStatus('Недостаточно наличных средств', '#FF3333'); return; }
+                }
+
+                // Логика добавления названия траты в массив
+                const expenseInputName = document.getElementById('inputExpenseName').value.trim();
+                const finalExpenseName = expenseInputName || 'Расход';
+                
+                expensesList.push({
+                    name: finalExpenseName,
+                    amount: amount
+                });
+                
+                document.getElementById('inputExpenseName').value = ''; // очищаем поле ввода имени
+                showStatus('Сумма успешно снята', '#00FF00');
+            }
+
+            saveToStorage();
+            uiRefresh();
+            inputEl.value = '';
+        }
+
+        function makeTransfer() {
+            const target = document.querySelector('input[name="targetAccount"]:checked').value;
+            const inputEl = document.getElementById('inputSub');
+            const val = inputEl.value.trim();
+
+            if (!val) {
+                showStatus('Введите сумму перевода в поле выше', '#666666');
+                return;
+            }
+
+            const amount = parseFloat(val);
+            if (isNaN(amount) || amount <= 0) {
+                showStatus('Сумма перевода должна быть больше 0', '#FF3333');
+                return;
+            }
+
+            if (target === 'card') {
+                if (cardBalance >= amount) {
+                    cardBalance -= amount;
+                    cashBalance += amount;
+                    showStatus('Успешно переведено на Наличные', '#00FF00');
+                } else {
+                    showStatus('Недостаточно средств на карте для перевода', '#FF3333');
+                    return;
+                }
+            } else {
+                if (cashBalance >= amount) {
+                    cashBalance -= amount;
+                    cardBalance += amount;
+                    showStatus('Успешно переведено на Карту', '#00FF00');
+                } else {
+                    showStatus('Недостаточно наличных для перевода', '#FF3333');
+                    return;
+                }
+            }
+
+            saveToStorage();
+            uiRefresh();
+            inputEl.value = '';
+        }
+
+        // Функция обработки данных и перерисовки графика
+        function updateChart() {
+            // Группируем траты по одинаковым названиям
+            const groupedExpenses = {};
+            expensesList.forEach(item => {
+                const name = item.name.toUpperCase(); // приводим к верхнему регистру для строгости стиля
+                groupedExpenses[name] = (groupedExpenses[name] || 0) + item.amount;
+            });
+
+            const labels = Object.keys(groupedExpenses);
+            const dataValues = Object.values(groupedExpenses);
+
+            const ctx = document.getElementById('expensesChart').getContext('2d');
+
+            // Если график уже существует — уничтожаем старый объект, чтобы инициализировать новый с новыми данными
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            // Если трат еще нет, показываем пустую заглушку-кольцо
+            if (labels.length === 0) {
+                myChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['НЕТ ЗАТРАТ'],
+                        datasets: [{
+                            data: [1],
+                            backgroundColor: ['#141414'],
+                            borderWidth: 1,
+                            borderColor: '#222222'
+                        }]
+                    },
+                    options: {
+                        cutout: '80%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { enabled: false }
+                        }
+                    }
+                });
+                return;
+            }
+
+            // Палитра оттенков серого и монохрома
+            const monochromePalette = [
+                '#FFFFFF', '#888888', '#444444', '#222222', '#666666', 
+                '#1F1F1F', '#A0A0A0', '#333333', '#CCCCCC', '#555555'
+            ];
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: monochromePalette.slice(0, labels.length),
+                        borderWidth: 1,
+                        borderColor: '#0A0A0A'
+                    }]
+                },
+                options: {
+                    cutout: '75%',
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                color: '#666666',
+                                font: { size: 10, family: '-apple-system, sans-serif', weight: '600' },
+                                padding: 12,
+                                boxWidth: 8
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let value = context.raw || 0;
+                                    return ' ' + context.label + ': ' + value.toFixed(2) + ' ₽';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('vault_card', cardBalance);
+            localStorage.setItem('vault_cash', cashBalance);
+            localStorage.setItem('vault_expenses', JSON.stringify(expensesList));
+        }
+
+        function resetAll() {
+            if (confirm('Аннулировать все счета и историю затрат?')) {
+                cardBalance = 0.0;
+                cashBalance = 0.0;
+                expensesList = [];
+                saveToStorage();
+                uiRefresh();
+                showStatus('Все счета и графики полностью аннулированы', '#FF3333');
+            }
+        }
+
+        // Первая инициализация интерфейса
+        uiRefresh();
+    </script>
+</body>
+</html>
